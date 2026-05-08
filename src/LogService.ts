@@ -2,10 +2,18 @@ import * as vscode from 'vscode';
 
 type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'NONE';
 
-export const dotenvxOutputChannel = vscode.window.createOutputChannel('Dotenvx', 'dotenv');
+let _outputChannel: vscode.OutputChannel | undefined;
+function getOutputChannel(): vscode.OutputChannel {
+  if (!_outputChannel) {
+    _outputChannel = vscode.window.createOutputChannel('Dotenvx', 'dotenv');
+  }
+  return _outputChannel;
+}
 
 export class LogService {
-  private outputChannel = dotenvxOutputChannel;
+  private get outputChannel() {
+    return getOutputChannel();
+  }
 
   private logLevel: LogLevel = 'INFO';
 
