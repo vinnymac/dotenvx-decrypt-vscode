@@ -7,3 +7,16 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ## [Unreleased]
 
 - Initial release
+
+## [0.1.0] - 2025-07-28]
+
+### Changed
+
+- Replaced find-up with empathic
+- Optimized extension imagery
+- Use execFile instead of exec for faster binary calls
+
+### Removed
+
+- Removed dependency on dotenvx
+- Removed marketing imagery from extension

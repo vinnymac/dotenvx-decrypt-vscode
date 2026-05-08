@@ -10,7 +10,7 @@
     "type": "git",
     "url": "https://github.com/vinnymac/dotenvx-decrypt-vscode"
   },
-  "version": "0.0.15",
+  "version": "0.1.2",
   "type": "module",
   "engines": {
     "vscode": "^1.90.0"
@@ -19,10 +19,27 @@
     "color": "#f7df1e",
     "theme": "highContrast"
   },
-  "categories": [
-    "Other"
+  "keywords": [
+    "dotenv",
+    "environment",
+    "variables",
+    "secrets",
+    "encryption",
+    "decrypt",
+    "dotenvx",
+    "env",
+    "config"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:dotenv",
+    "workspaceContains:**/.env*",
+    "onCommand:dotenvx.showDecryptedDotenv",
+    "onCommand:dotenvx.checkVersion",
+    "onCommand:dotenvx.toggleSecretVisibility",
+    "onCommand:dotenvx.encryptDotenv",
+    "onCommand:dotenvx.setSecretForKey",
+    "onCommand:dotenvx.copySecretForKey"
+  ],
   "main": "./dist/extension.cjs",
   "contributes": {
     "submenus": [
@@ -130,11 +147,6 @@
           "default": true,
           "description": "Enable the context menu for copying secrets"
         },
-        "dotenvx.autoSearchForLocalDotenvxBinary": {
-          "type": "boolean",
-          "default": false,
-          "description": "Enable searching for a locally installed version of dotenvx"
-        },
         "dotenvx.displayContextMenuEncryptSecretOnLine": {
           "type": "boolean",
           "default": true,
@@ -156,8 +168,7 @@
       {
         "command": "dotenvx.checkVersion",
         "category": "Dotenvx",
-        "title": "Check Version",
-        "enablement": "config.dotenvx.autoSearchForLocalDotenvxBinary"
+        "title": "Check Version"
       },
       {
         "command": "dotenvx.toggleSecretVisibility",
@@ -298,7 +309,7 @@
     "@typescript-eslint/parser": "^7.11.0",
     "@vscode/test-cli": "^0.0.9",
     "@vscode/test-electron": "^2.4.0",
-    "@vscode/vsce": "^2.29.0",
+    "@vscode/vsce": "^3.6.0",
     "esbuild": "^0.23.0",
     "eslint": "^8.57.0",
     "husky": "^9.0.11",
@@ -308,8 +319,7 @@
     "typescript": "^5.4.5"
   },
   "dependencies": {
-    "@dotenvx/dotenvx": "^1.5.0",
-    "find-up": "^7.0.0"
+    "empathic": "^2.0.0"
   },
   "lint-staged": {
     "*.ts": [

@@ -17,7 +17,6 @@ export class Preferences {
     displayContextMenuCopySecretOnLine: 'dotenvx.displayContextMenuCopySecretOnLine',
     displayContextMenuDecryptSecretOnLine: 'dotenvx.displayContextMenuDecryptSecretOnLine',
     displayContextMenuEncryptSecretOnLine: 'dotenvx.displayContextMenuEncryptSecretOnLine',
-    autoSearchForLocalDotenvxBinary: 'dotenvx.autoSearchForLocalDotenvxBinary',
   };
 
   public async autoRevealToggle(toggle: boolean) {
@@ -50,10 +49,6 @@ export class Preferences {
 
   get displayContextMenuCopySecretOnLineEnabled() {
     return Boolean(Preferences.userConfig.get(Preferences.keys.displayContextMenuCopySecretOnLine));
-  }
-
-  get autoSearchForLocalDotenvxBinaryEnabled() {
-    return Boolean(Preferences.userConfig.get(Preferences.keys.autoSearchForLocalDotenvxBinary));
   }
 
   get displayContextMenuDecryptSecretOnLineEnabled() {

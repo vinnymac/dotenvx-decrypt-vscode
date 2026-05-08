@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { findUp } from 'find-up';
+import * as find from 'empathic/find';
 import * as cp from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -37,7 +37,34 @@ export async function findDotenvxBinaryPath(): Promise<string | null> {
     }
   }
 
-  const found = await findUp('node_modules/.bin/dotenvx');
+  const found = find.up('node_modules/.bin/dotenvx');
+  if (found) {
+    return found;
+  }
+
+  return null;
+}
+
+export async function findDotenvxModulePath(): Promise<string | null> {
+  const dotenvxModule = path.join('node_modules', '@dotenvx', 'dotenvx', 'src', 'lib', 'main.js');
+  // Check local node_modules
+  if (!vscode.workspace.workspaceFolders && vscode.workspace.rootPath) {
+    const localPath = path.join(vscode.workspace.rootPath, dotenvxModule);
+    if (fs.existsSync(localPath)) {
+      return localPath;
+    }
+  }
+
+  if (vscode.workspace.workspaceFolders) {
+    for (const folder of Array.from(vscode.workspace.workspaceFolders)) {
+      const localPath = path.join(folder.uri.fsPath, dotenvxModule);
+      if (fs.existsSync(localPath)) {
+        return localPath;
+      }
+    }
+  }
+
+  const found = find.up(dotenvxModule);
   if (found) {
     return found;
   }

@@ -5,56 +5,60 @@ import { DotenvVirtualDocumentProvider } from './virtualDocumentProvider.js';
 import { findDotenvxBinaryPath } from './findDotenvxBinaryPath.js';
 import { autoRevealCommand } from './autoReveal.js';
 import { dotenvxCommand } from './command.js';
-import { preferences } from './preferences.js';
+import { CONSTANTS } from './constants.js';
+import { DisposableManager } from './disposableManager.js';
+
+const disposableManager = new DisposableManager();
 
 export async function activate(context: vscode.ExtensionContext) {
-  const encryptCommand = vscode.commands.registerCommand('dotenvx.encryptDotenv', async () => {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor) {
-      vscode.window.showInformationMessage('No active editor found');
-      return;
-    }
+  const encryptCommand = vscode.commands.registerCommand(
+    CONSTANTS.COMMANDS.ENCRYPT_DOTENV,
+    async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
+        return;
+      }
 
-    const document = editor.document;
-    const encrypted = await dotenvxCommand.encrypt(document.fileName);
-    if (encrypted) {
-      vscode.window.showInformationMessage(`File has been encrypted using dotenvx`);
-    }
-  });
-  context.subscriptions.push(encryptCommand);
+      const document = editor.document;
+      const encrypted = await dotenvxCommand.encrypt(document.fileName);
+      if (encrypted) {
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.FILE_ENCRYPTED);
+      }
+    },
+  );
+  disposableManager.register(encryptCommand);
 
-  if (preferences.autoSearchForLocalDotenvxBinaryEnabled) {
-    const checkVersionCommand = vscode.commands.registerCommand(
-      'dotenvx.checkVersion',
-      async () => {
-        const version = await dotenvxCommand.checkVersion();
-        if (version) {
-          vscode.window.showInformationMessage(`dotenvx version: ${version}`);
-        }
-      },
-    );
-    context.subscriptions.push(checkVersionCommand);
-  }
+  const checkVersionCommand = vscode.commands.registerCommand(
+    CONSTANTS.COMMANDS.CHECK_VERSION,
+    async () => {
+      const version = await dotenvxCommand.checkVersion();
+      if (version) {
+        vscode.window.showInformationMessage(`dotenvx version: ${version}`);
+      }
+    },
+  );
+  disposableManager.register(checkVersionCommand);
 
   const provider = new DotenvVirtualDocumentProvider();
   const providerDisposable = vscode.workspace.registerTextDocumentContentProvider(
     DotenvVirtualDocumentProvider.scheme,
     provider,
   );
-  context.subscriptions.push(providerDisposable);
+  disposableManager.register(providerDisposable);
 
   const showDecryptedCommand = vscode.commands.registerCommand(
-    'dotenvx.showDecryptedDotenv',
+    CONSTANTS.COMMANDS.SHOW_DECRYPTED,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showErrorMessage('No active editor found');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
       const document = editor.document;
       if (document.uri.scheme !== 'file') {
-        vscode.window.showErrorMessage(`Incorrect scheme: ${document.uri.scheme}`);
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.INCORRECT_SCHEME + document.uri.scheme);
         return;
       }
 
@@ -68,30 +72,26 @@ export async function activate(context: vscode.ExtensionContext) {
 
       const dotenvxPath = await findDotenvxBinaryPath();
       if (!dotenvxPath) {
-        vscode.window.showErrorMessage(
-          'dotenvx binary not found. Please install dotenvx globally or in your project, then try again.',
-        );
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.DOTENVX_NOT_FOUND);
         return;
       }
 
-      const uri = vscode.Uri.parse(
-        `${DotenvVirtualDocumentProvider.scheme}://${document.fileName}`,
-      );
+      const uri = vscode.Uri.parse(`${CONSTANTS.DOTENVX_SCHEME}://${document.fileName}`);
       const doc = await vscode.workspace.openTextDocument(uri);
       await vscode.window.showTextDocument(doc, { preview: false });
     },
   );
-  context.subscriptions.push(showDecryptedCommand);
+  disposableManager.register(showDecryptedCommand);
 
   const autoRevealCommands = await autoRevealCommand.register(context);
-  context.subscriptions.push(...autoRevealCommands);
+  disposableManager.register(autoRevealCommands);
 
   const copySecretForKeyCmd = vscode.commands.registerCommand(
-    'dotenvx.copySecretForKey',
+    CONSTANTS.COMMANDS.COPY_SECRET,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('No active editor found');
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
@@ -107,7 +107,7 @@ export async function activate(context: vscode.ExtensionContext) {
       });
 
       if (!key) {
-        vscode.window.showErrorMessage('No key provided unable to proceed.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_KEY_PROVIDED);
         return;
       }
 
@@ -120,14 +120,14 @@ export async function activate(context: vscode.ExtensionContext) {
       }
     },
   );
-  context.subscriptions.push(copySecretForKeyCmd);
+  disposableManager.register(copySecretForKeyCmd);
 
   const setSecretForKeyCmd = vscode.commands.registerCommand(
-    'dotenvx.setSecretForKey',
+    CONSTANTS.COMMANDS.SET_SECRET,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('No active editor found');
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
@@ -144,7 +144,7 @@ export async function activate(context: vscode.ExtensionContext) {
       });
 
       if (!key) {
-        vscode.window.showErrorMessage('No key provided unable to proceed.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_KEY_PROVIDED);
         return;
       }
 
@@ -156,28 +156,28 @@ export async function activate(context: vscode.ExtensionContext) {
       });
 
       if (!secret) {
-        vscode.window.showErrorMessage('No secret provided unable to proceed.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_SECRET_PROVIDED);
         return;
       }
 
       await dotenvxCommand.setSecretForKey(key, secret, editor.document.fileName);
     },
   );
-  context.subscriptions.push(setSecretForKeyCmd);
+  disposableManager.register(setSecretForKeyCmd);
 
   const copySecretOnLineCmd = vscode.commands.registerCommand(
-    'dotenvx.copySecretOnLine',
+    CONSTANTS.COMMANDS.COPY_SECRET_LINE,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('No active editor found');
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
       const lineText = editor.document.lineAt(editor.selection.active.line);
-      const matches = /([a-zA-Z_][a-zA-Z_0-9]*)=/.exec(lineText.text.trim());
+      const matches = CONSTANTS.REGEX.ENV_VAR.exec(lineText.text.trim());
       if (!matches) {
-        vscode.window.showErrorMessage('Nothing to copy.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NOTHING_TO_COPY);
         return;
       }
 
@@ -191,19 +191,19 @@ export async function activate(context: vscode.ExtensionContext) {
       }
     },
   );
-  context.subscriptions.push(copySecretOnLineCmd);
+  disposableManager.register(copySecretOnLineCmd);
 
   const decryptSecretOnLineCmd = vscode.commands.registerCommand(
     'dotenvx.decryptSecretOnLine',
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('No active editor found');
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
       const lineText = editor.document.lineAt(editor.selection.active.line);
-      const matches = /([a-zA-Z_][a-zA-Z_0-9]*)=['"]?([^'"]+)['"]?/.exec(lineText.text.trim());
+      const matches = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec(lineText.text.trim());
       if (!matches) {
         vscode.window.showErrorMessage('Nothing to decrypt.');
         return;
@@ -243,12 +243,12 @@ export async function activate(context: vscode.ExtensionContext) {
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
-        vscode.window.showInformationMessage('No active editor found');
+        vscode.window.showInformationMessage(CONSTANTS.MESSAGES.NO_ACTIVE_EDITOR);
         return;
       }
 
       const lineText = editor.document.lineAt(editor.selection.active.line);
-      const matches = /([a-zA-Z_][a-zA-Z_0-9]*)=['"]?([^'"]+)['"]?/.exec(lineText.text.trim());
+      const matches = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec(lineText.text.trim());
       if (!matches) {
         vscode.window.showErrorMessage('Nothing to encrypt.');
         return;
@@ -271,17 +271,19 @@ export async function activate(context: vscode.ExtensionContext) {
       );
     },
   );
-  context.subscriptions.push(encryptSecretOnLineCmd);
+  disposableManager.register(encryptSecretOnLineCmd);
+
+  // Register all disposables with the extension context
+  context.subscriptions.push(...disposableManager.all);
 
   setTimeout(async () => {
-    if (!preferences.autoSearchForLocalDotenvxBinaryEnabled) {
-      return;
-    }
     const supported = await dotenvxCommand.checkVersionSupported();
     if (!supported) {
-      vscode.window.showErrorMessage('Unsupported dotenvx version, must be 1.0.0 or higher');
+      vscode.window.showErrorMessage(CONSTANTS.MESSAGES.UNSUPPORTED_VERSION);
     }
-  }, 1000);
+  }, CONSTANTS.TIMEOUTS.VERSION_CHECK_DELAY);
 }
 
-export function deactivate() {}
+export function deactivate() {
+  disposableManager.dispose();
+}
