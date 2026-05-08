@@ -21,8 +21,17 @@ async function registerActivation(context: vscode.ExtensionContext) {
         return;
       }
 
-      const document = editor.document;
-      const encrypted = await dotenvxCommand.encrypt(document.fileName);
+      const fileName = path.basename(editor.document.fileName);
+      const confirm = await vscode.window.showWarningMessage(
+        `Encrypt all secrets in ${fileName}?`,
+        { modal: true },
+        'Encrypt',
+      );
+      if (confirm !== 'Encrypt') {
+        return;
+      }
+
+      const encrypted = await dotenvxCommand.encrypt(editor.document.fileName);
       if (encrypted) {
         vscode.window.showInformationMessage(CONSTANTS.MESSAGES.FILE_ENCRYPTED);
       }
@@ -272,6 +281,16 @@ async function registerActivation(context: vscode.ExtensionContext) {
         vscode.window.showErrorMessage(CONSTANTS.MESSAGES.SECRET_ALREADY_ENCRYPTED);
         return;
       }
+
+      const confirm = await vscode.window.showWarningMessage(
+        `Encrypt "${key}" in ${fileName}?`,
+        { modal: true },
+        'Encrypt',
+      );
+      if (confirm !== 'Encrypt') {
+        return;
+      }
+
       const result = await dotenvxCommand.encrypt(filePath, key);
       if (result) {
         vscode.window.showInformationMessage(
