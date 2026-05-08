@@ -3,6 +3,7 @@ import * as path from 'node:path';
 
 import { DotenvVirtualDocumentProvider } from './virtualDocumentProvider.js';
 import { findDotenvxBinaryPath } from './findDotenvxBinaryPath.js';
+import { WorkspaceTrustManager } from './workspaceTrust.js';
 import { autoRevealCommand } from './autoReveal.js';
 import { dotenvxCommand } from './command.js';
 import { CONSTANTS } from './constants.js';
@@ -10,7 +11,7 @@ import { DisposableManager } from './disposableManager.js';
 
 const disposableManager = new DisposableManager();
 
-export async function activate(context: vscode.ExtensionContext) {
+async function registerActivation(context: vscode.ExtensionContext) {
   const encryptCommand = vscode.commands.registerCommand(
     CONSTANTS.COMMANDS.ENCRYPT_DOTENV,
     async () => {
@@ -300,6 +301,20 @@ export async function activate(context: vscode.ExtensionContext) {
       // Version check is best-effort; don't crash the extension host
     }
   }, CONSTANTS.TIMEOUTS.VERSION_CHECK_DELAY);
+}
+
+export async function activate(context: vscode.ExtensionContext) {
+  if (!WorkspaceTrustManager.isWorkspaceTrusted()) {
+    // Defer activation until workspace is trusted
+    const trustListener = WorkspaceTrustManager.onDidGrantWorkspaceTrust(() => {
+      registerActivation(context);
+      trustListener.dispose();
+    });
+    context.subscriptions.push(trustListener);
+    return;
+  }
+
+  registerActivation(context);
 }
 
 export function deactivate() {
