@@ -12,6 +12,33 @@ import { Preferences, preferences } from './preferences.js';
 
 const disposableManager = new DisposableManager();
 
+let clipboardClearTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function copySecretToClipboard(secret: string, key: string) {
+  await vscode.env.clipboard.writeText(secret);
+
+  if (clipboardClearTimer) {
+    clearTimeout(clipboardClearTimer);
+  }
+
+  const timeout = preferences.clipboardClearTimeoutSeconds;
+  if (timeout > 0) {
+    clipboardClearTimer = setTimeout(async () => {
+      // Only clear if clipboard still contains the secret
+      const current = await vscode.env.clipboard.readText();
+      if (current === secret) {
+        await vscode.env.clipboard.writeText('');
+      }
+      clipboardClearTimer = undefined;
+    }, timeout * 1000);
+    vscode.window.showInformationMessage(
+      `Copied "${key}" to clipboard. Will auto-clear in ${timeout}s.`,
+    );
+  } else {
+    vscode.window.showInformationMessage(`Copied "${key}" to clipboard.`);
+  }
+}
+
 async function registerActivation(context: vscode.ExtensionContext) {
   const encryptCommand = vscode.commands.registerCommand(
     CONSTANTS.COMMANDS.ENCRYPT_DOTENV,
@@ -125,8 +152,7 @@ async function registerActivation(context: vscode.ExtensionContext) {
 
       const dotenvSecret = await dotenvxCommand.getSecretForKey(key, filePath);
       if (dotenvSecret.success) {
-        await vscode.env.clipboard.writeText(dotenvSecret.success);
-        vscode.window.showInformationMessage(`Copied "${key}" to clipboard.`);
+        await copySecretToClipboard(dotenvSecret.success, key);
       } else if (dotenvSecret.failure) {
         vscode.window.showErrorMessage(dotenvSecret.failure);
       }
@@ -202,8 +228,7 @@ async function registerActivation(context: vscode.ExtensionContext) {
       const [, key] = matches;
       const dotenvSecret = await dotenvxCommand.getSecretForKey(key, filePath);
       if (dotenvSecret.success) {
-        await vscode.env.clipboard.writeText(dotenvSecret.success);
-        vscode.window.showInformationMessage(`Copied "${key}" to clipboard.`);
+        await copySecretToClipboard(dotenvSecret.success, key);
       } else if (dotenvSecret.failure) {
         vscode.window.showErrorMessage(dotenvSecret.failure);
       }

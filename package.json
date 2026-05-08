@@ -156,6 +156,12 @@
           "type": "boolean",
           "default": true,
           "description": "Enable the context menu for decrypting secrets"
+        },
+        "dotenvx.clipboardClearTimeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "description": "Seconds before clipboard is cleared after copying a secret. Set to 0 to disable auto-clear."
         }
       }
     },
