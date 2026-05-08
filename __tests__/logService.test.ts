@@ -19,6 +19,8 @@ describe('LogService', () => {
       mockChannel as unknown as ReturnType<typeof vscode.window.createOutputChannel>,
     );
     logger = new LogService();
+    // Reset static log level to default for each test
+    logger.setOutputLevel('INFO');
   });
 
   describe('level filtering', () => {
@@ -123,6 +125,18 @@ describe('LogService', () => {
       expect(mockChannel.appendLine).toHaveBeenCalledWith(
         expect.stringMatching(/\["INFO" - .+\] formatted message/),
       );
+    });
+  });
+
+  describe('static log level', () => {
+    it('shares log level across instances', () => {
+      const logger2 = new LogService();
+      logger.setOutputLevel('ERROR');
+      // logger2 should also be at ERROR level now
+      logger2.info('should not appear');
+      expect(mockChannel.appendLine).not.toHaveBeenCalled();
+      logger2.error('should appear');
+      expect(mockChannel.appendLine).toHaveBeenCalledWith(expect.stringContaining('should appear'));
     });
   });
 });
