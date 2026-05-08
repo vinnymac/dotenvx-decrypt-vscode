@@ -292,7 +292,11 @@
     "package": "npm run type:check && node scripts/build.mjs --production",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "vscode-test",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:unit:coverage": "vitest run --coverage",
+    "test:integration": "vscode-test",
     "vsix": "vsce package",
     "pub": "vsce publish",
     "pre:vsix": "vsce package --pre-release",
@@ -304,7 +308,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "20.x",
     "@types/vscode": "^1.118.0",
-    "typescript-eslint": "^8.33.0",
+    "@vitest/coverage-v8": "^4.1.5",
     "@vscode/test-cli": "^0.0.12",
     "@vscode/test-electron": "^2.5.2",
     "@vscode/vsce": "^3.9.1",
@@ -314,7 +318,9 @@
     "lint-staged": "^16.1.0",
     "npm-run-all2": "^7.0.2",
     "prettier": "^3.8.3",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.33.0",
+    "vitest": "^4.1.5"
   },
   "dependencies": {
     "empathic": "^2.0.1"

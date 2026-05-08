@@ -19,5 +19,6 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
     "moduleResolution": "NodeNext"
-  }
+  },
+  "exclude": ["__tests__", "vitest.config.ts"]
 }

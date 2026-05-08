@@ -14,3 +14,6 @@ vsc-extension-quickstart.md
 **/.vscode-test.*
 images/demo.gif
 scripts/**
+__tests__/**
+vitest.config.ts
+eslint.config.mjs
