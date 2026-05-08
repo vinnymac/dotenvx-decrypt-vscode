@@ -4,15 +4,22 @@ import { decorator } from './textEditorDecorator.js';
 import { Preferences, preferences } from './preferences.js';
 import { LogService } from './LogService.js';
 import { CodeLensProvider } from './codeLens.js';
+import { Debouncer } from './debouncer.js';
+import { CONSTANTS } from './constants.js';
 
 class AutoReveal {
   private logger = new LogService();
+  private debouncer = new Debouncer();
 
   configureListeners(context: vscode.ExtensionContext): vscode.Disposable[] {
-    const d1 = vscode.window.onDidChangeActiveTextEditor(async (editor) => {
-      await decorator.redecorate(context, editor);
+    const debouncedRedecorate = this.debouncer.debounce((editor?: vscode.TextEditor) => {
+      decorator.redecorate(context, editor);
+    }, CONSTANTS.TIMEOUTS.DEBOUNCE_DELAY);
+
+    const d1 = vscode.window.onDidChangeActiveTextEditor((editor) => {
+      debouncedRedecorate(editor);
     });
-    const d2 = vscode.workspace.onDidOpenTextDocument(async (event) => {
+    const d2 = vscode.workspace.onDidOpenTextDocument((event) => {
       const [openEditor] = vscode.window.visibleTextEditors.filter((editor) => {
         try {
           return editor.document.uri === event.uri;
@@ -21,7 +28,7 @@ class AutoReveal {
           return false;
         }
       });
-      await decorator.redecorate(context, openEditor);
+      debouncedRedecorate(openEditor);
     });
 
     const d3 = vscode.workspace.onDidChangeConfiguration(async (event) => {
@@ -33,57 +40,48 @@ class AutoReveal {
     return [d1, d2, d3];
   }
 
-  async runAutoRevealCommand() {
-    if (preferences.autoRevealEnabled) {
-      await preferences.autoRevealToggle(false);
-    } else {
-      await preferences.autoRevealToggle(true);
-    }
-  }
-
   async register(context: vscode.ExtensionContext) {
     decorator.redecorate(context, vscode.window.activeTextEditor);
 
     const listenerDisposables = this.configureListeners(context);
 
     const commandSubs: vscode.Disposable[] = [...listenerDisposables];
-    if (preferences.displayAutoRevealCodeLensEnabled) {
-      const codelensProvider = new CodeLensProvider();
-      const codeLens = vscode.languages.registerCodeLensProvider(
-        { scheme: 'file', pattern: '**/.env*' },
-        codelensProvider,
-      );
 
-      commandSubs.push(codeLens, codelensProvider);
-    }
+    const codelensProvider = new CodeLensProvider();
+    const codeLens = vscode.languages.registerCodeLensProvider(
+      { scheme: 'file', pattern: '**/.env*' },
+      codelensProvider,
+    );
+    commandSubs.push(codeLens, codelensProvider);
 
     const toggleSecretVisibilityCmd = vscode.commands.registerCommand(
-      'dotenvx.toggleSecretVisibility',
+      CONSTANTS.COMMANDS.TOGGLE_VISIBILITY,
       async () => {
-        await this.runAutoRevealCommand();
+        await preferences.autoRevealToggle(!preferences.autoRevealEnabled);
       },
     );
     commandSubs.push(toggleSecretVisibilityCmd);
+
     const toggleSecretVisibilityTouchbarCmd = vscode.commands.registerCommand(
-      'dotenvx.toggleSecretVisibilityTouchbar',
+      CONSTANTS.COMMANDS.TOGGLE_TOUCHBAR,
       async () => {
-        await this.runAutoRevealCommand();
+        await preferences.autoRevealToggle(!preferences.autoRevealEnabled);
       },
     );
     commandSubs.push(toggleSecretVisibilityTouchbarCmd);
 
     const disableSecretVisibilityCmd = vscode.commands.registerCommand(
-      'dotenvx.hideSecrets',
+      CONSTANTS.COMMANDS.HIDE_SECRETS,
       async () => {
-        await this.runAutoRevealCommand();
+        await preferences.autoRevealToggle(false);
       },
     );
     commandSubs.push(disableSecretVisibilityCmd);
 
     const enableSecretVisibilityCmd = vscode.commands.registerCommand(
-      'dotenvx.showSecrets',
+      CONSTANTS.COMMANDS.SHOW_SECRETS,
       async () => {
-        await this.runAutoRevealCommand();
+        await preferences.autoRevealToggle(true);
       },
     );
     commandSubs.push(enableSecretVisibilityCmd);

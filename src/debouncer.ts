@@ -1,7 +1,8 @@
 export class Debouncer {
   private timeoutId: NodeJS.Timeout | null = null;
 
-  public debounce<T extends (...args: unknown[]) => void>(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public debounce<T extends (...args: any[]) => void>(
     func: T,
     delay: number,
   ): (...args: Parameters<T>) => void {
