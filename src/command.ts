@@ -150,8 +150,13 @@ class DotenvxCommand {
   }
 
   public isSupportedFile(file: string) {
+    const prefix = CONSTANTS.FILE_PATTERNS.ENV_FILE_PREFIX;
     const excluded: readonly string[] = CONSTANTS.FILE_PATTERNS.EXCLUDED_FILES;
-    return file.startsWith(CONSTANTS.FILE_PATTERNS.ENV_FILE_PREFIX) && !excluded.includes(file);
+    if (!file.startsWith(prefix) || excluded.includes(file)) {
+      return false;
+    }
+    // Must be exactly ".env" or ".env.<something>" — reject ".envrc", ".environ", etc.
+    return file.length === prefix.length || file[prefix.length] === '.';
   }
 }
 
