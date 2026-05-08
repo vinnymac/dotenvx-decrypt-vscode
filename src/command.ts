@@ -4,6 +4,7 @@ import * as cp from 'node:child_process';
 
 import { findDotenvxBinaryPath } from './findDotenvxBinaryPath.js';
 import { LogService } from './LogService.js';
+import { CONSTANTS } from './constants.js';
 
 const execFileAsync = util.promisify(cp.execFile);
 
@@ -21,13 +22,18 @@ class DotenvxCommand {
       }
       this.dotenvxPath = await findDotenvxBinaryPath();
       if (!this.dotenvxPath) {
-        vscode.window.showErrorMessage(
-          'dotenvx binary not found. Please install dotenvx globally or in your project, then try again.',
-        );
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.DOTENVX_NOT_FOUND);
         throw new Error('dotenvx binary not found');
       }
       return this.dotenvxPath;
     })();
+  }
+
+  /**
+   * Invalidate the cached binary path, forcing a fresh lookup on next use.
+   */
+  public invalidateBinaryCache(): void {
+    this.dotenvxPath = null;
   }
 
   /**
@@ -36,7 +42,7 @@ class DotenvxCommand {
   private async dotenvxExec(...commands: string[]) {
     const { stdout, stderr } = await execFileAsync(await this.binaryPath, commands);
     if (stderr) {
-      throw new Error(stderr);
+      this.logger.warn('dotenvx stderr output', stderr);
     }
     return stdout.toString().trim();
   }
@@ -144,7 +150,8 @@ class DotenvxCommand {
   }
 
   public isSupportedFile(file: string) {
-    return file.startsWith('.env') && file !== '.env.keys';
+    const excluded: readonly string[] = CONSTANTS.FILE_PATTERNS.EXCLUDED_FILES;
+    return file.startsWith(CONSTANTS.FILE_PATTERNS.ENV_FILE_PREFIX) && !excluded.includes(file);
   }
 }
 

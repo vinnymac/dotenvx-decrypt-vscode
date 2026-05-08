@@ -10,7 +10,8 @@ const execAsync = util.promisify(cp.exec);
 export async function findDotenvxBinaryPath(): Promise<string | null> {
   try {
     // Lookup globally installed binary
-    const { stdout, stderr } = await execAsync('which dotenvx');
+    const lookupCommand = process.platform === 'win32' ? 'where dotenvx' : 'which dotenvx';
+    const { stdout, stderr } = await execAsync(lookupCommand);
     if (stderr) {
       throw new Error(stderr);
     }

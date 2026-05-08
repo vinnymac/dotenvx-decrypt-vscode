@@ -160,7 +160,10 @@ export async function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      await dotenvxCommand.setSecretForKey(key, secret, editor.document.fileName);
+      const result = await dotenvxCommand.setSecretForKey(key, secret, editor.document.fileName);
+      if (result) {
+        vscode.window.showInformationMessage(`Secret "${key}" has been set.`);
+      }
     },
   );
   disposableManager.register(setSecretForKeyCmd);
@@ -265,13 +268,21 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.window.showErrorMessage(CONSTANTS.MESSAGES.SECRET_ALREADY_ENCRYPTED);
         return;
       }
-      await dotenvxCommand.encrypt(editor.document.fileName, key);
-      vscode.window.showInformationMessage(
-        `The secret "${key}" has been encrypted in ${path.basename(editor.document.fileName)}.`,
-      );
+      const result = await dotenvxCommand.encrypt(editor.document.fileName, key);
+      if (result) {
+        vscode.window.showInformationMessage(
+          `The secret "${key}" has been encrypted in ${path.basename(editor.document.fileName)}.`,
+        );
+      }
     },
   );
   disposableManager.register(encryptSecretOnLineCmd);
+
+  // Invalidate binary cache when workspace folders change
+  const workspaceFolderWatcher = vscode.workspace.onDidChangeWorkspaceFolders(() => {
+    dotenvxCommand.invalidateBinaryCache();
+  });
+  disposableManager.register(workspaceFolderWatcher);
 
   // Register all disposables with the extension context
   context.subscriptions.push(...disposableManager.all);
