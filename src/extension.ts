@@ -8,6 +8,7 @@ import { autoRevealCommand } from './autoReveal.js';
 import { dotenvxCommand } from './command.js';
 import { CONSTANTS } from './constants.js';
 import { DisposableManager } from './disposableManager.js';
+import { Preferences, preferences } from './preferences.js';
 
 const disposableManager = new DisposableManager();
 
@@ -306,6 +307,34 @@ async function registerActivation(context: vscode.ExtensionContext) {
     dotenvxCommand.invalidateBinaryCache();
   });
   disposableManager.register(workspaceFolderWatcher);
+
+  // Status bar item showing reveal state for .env files
+  const statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  statusBarItem.command = CONSTANTS.COMMANDS.TOGGLE_VISIBILITY;
+
+  function updateStatusBar(editor: vscode.TextEditor | undefined) {
+    if (!editor || !dotenvxCommand.isSupportedFile(path.basename(editor.document.fileName))) {
+      statusBarItem.hide();
+      return;
+    }
+    if (preferences.autoRevealEnabled) {
+      statusBarItem.text = '$(eye) Secrets Revealed';
+      statusBarItem.tooltip = 'Click to hide decrypted secrets';
+    } else {
+      statusBarItem.text = '$(eye-closed) Secrets Hidden';
+      statusBarItem.tooltip = 'Click to reveal decrypted secrets';
+    }
+    statusBarItem.show();
+  }
+
+  updateStatusBar(vscode.window.activeTextEditor);
+  const statusBarEditorWatcher = vscode.window.onDidChangeActiveTextEditor(updateStatusBar);
+  const statusBarConfigWatcher = vscode.workspace.onDidChangeConfiguration((e) => {
+    if (e.affectsConfiguration(Preferences.keys.enableAutoReveal)) {
+      updateStatusBar(vscode.window.activeTextEditor);
+    }
+  });
+  disposableManager.register([statusBarItem, statusBarEditorWatcher, statusBarConfigWatcher]);
 
   // Register all disposables with the extension context
   context.subscriptions.push(...disposableManager.all);
