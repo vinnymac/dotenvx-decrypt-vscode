@@ -91,7 +91,7 @@ class DotenvxCommand {
    */
   public async encrypt(filePath: string, key?: string) {
     try {
-      let args = ['encrypt'];
+      const args = ['encrypt'];
       if (key) {
         args.push('--key', key);
       }
@@ -112,7 +112,7 @@ class DotenvxCommand {
    */
   public async setSecretForKey(key: string, secret: string, filePath: string, encrypt = true) {
     try {
-      let args = ['set', key, secret, '-f', filePath];
+      const args = ['set', key, secret, '-f', filePath];
       if (!encrypt) {
         args.push('--plain');
       }

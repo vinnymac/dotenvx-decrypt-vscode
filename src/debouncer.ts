@@ -1,7 +1,7 @@
 export class Debouncer {
   private timeoutId: NodeJS.Timeout | null = null;
 
-  public debounce<T extends (...args: any[]) => void>(
+  public debounce<T extends (...args: unknown[]) => void>(
     func: T,
     delay: number,
   ): (...args: Parameters<T>) => void {

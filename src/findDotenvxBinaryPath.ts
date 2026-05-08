@@ -18,7 +18,9 @@ export async function findDotenvxBinaryPath(): Promise<string | null> {
     if (globalPath) {
       return globalPath;
     }
-  } catch (error) {}
+  } catch {
+    // Global binary not found, fall through to local checks
+  }
 
   // Check local node_modules
   if (!vscode.workspace.workspaceFolders && vscode.workspace.rootPath) {
