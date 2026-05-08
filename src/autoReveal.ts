@@ -86,6 +86,8 @@ class AutoReveal {
     );
     commandSubs.push(enableSecretVisibilityCmd);
 
+    commandSubs.push(decorator);
+
     return commandSubs;
   }
 }

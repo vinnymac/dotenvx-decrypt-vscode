@@ -62,13 +62,17 @@ export function buildPatches(
   return patches;
 }
 
-class TextEditorDecorator {
+class TextEditorDecorator implements vscode.Disposable {
   private maskDecoration = vscode.window.createTextEditorDecorationType({
     letterSpacing: '-1ch',
     opacity: '0',
   });
 
   private logger = new LogService();
+
+  public dispose(): void {
+    this.maskDecoration.dispose();
+  }
 
   private apply(_ctx: vscode.ExtensionContext, editor: vscode.TextEditor, patches: Patch[]) {
     const decorations = patches.map((patch) => {

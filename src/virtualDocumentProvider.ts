@@ -10,50 +10,56 @@ export class DotenvVirtualDocumentProvider implements vscode.TextDocumentContent
 
   private async processLineByLine(filePath: string, result: Record<string, string | undefined>) {
     const fileStream = fs.createReadStream(filePath);
-
     const readline = rl.createInterface({
       input: fileStream,
       crlfDelay: Infinity,
     });
 
-    let decryptedFileContent =
-      '#/ The secrets 🤫 in this file have been ⚜️ decrypted ⚜️ by dotenvx\n\n';
+    try {
+      let decryptedFileContent = '#/ The secrets in this file have been decrypted by dotenvx\n\n';
 
-    const regex = /([a-zA-Z_][a-zA-Z_0-9]*)=/;
-    for await (const line of readline) {
-      if (line.trimStart().startsWith('#')) {
-        decryptedFileContent += `${line}\n`;
-        continue;
-      }
-      const matches = regex.exec(line);
-      regex.lastIndex = 0;
-      if (matches) {
-        const [, key] = matches;
-        const decryptedValue = result[key];
-        if (decryptedValue || decryptedValue === '') {
-          decryptedFileContent += `${key}="${decryptedValue}"\n`;
+      for await (const line of readline) {
+        if (line.trimStart().startsWith('#')) {
+          decryptedFileContent += `${line}\n`;
           continue;
         }
+        const matches = line.match(/([a-zA-Z_][a-zA-Z_0-9]*)=/);
+        if (matches) {
+          const [, key] = matches;
+          const decryptedValue = result[key];
+          if (decryptedValue || decryptedValue === '') {
+            decryptedFileContent += `${key}="${decryptedValue}"\n`;
+            continue;
+          }
+        }
+        decryptedFileContent += `${line}\n`;
       }
-      decryptedFileContent += `${line}\n`;
+      return decryptedFileContent;
+    } finally {
+      readline.close();
     }
-    return decryptedFileContent;
   }
 
   private async asyncProvideTextDocumentContent(uri: vscode.Uri): Promise<string> {
     const dotenvxPath = await findDotenvxBinaryPath();
     if (!dotenvxPath) {
-      vscode.window.showErrorMessage(
-        'dotenvx binary not found. Please install dotenvx globally or in your project, then try again.',
-      );
-      return '';
+      const msg =
+        'dotenvx binary not found. Please install dotenvx globally or in your project, then try again.';
+      vscode.window.showErrorMessage(msg);
+      return `# Decryption Failed\n\n${msg}\n`;
     }
 
     const filePath = uri.path;
     const decryptedDotenv = await dotenvxCommand.getDecrypted(filePath);
     if (!decryptedDotenv.success) {
       vscode.window.showErrorMessage(decryptedDotenv.failure);
-      return '';
+      return (
+        `# Decryption Failed\n\n${decryptedDotenv.failure}\n\n` +
+        `# Debugging Steps:\n` +
+        `# - Ensure .env.keys is present with the correct private key\n` +
+        `# - Verify dotenvx is installed: dotenvx --version\n` +
+        `# - Try decrypting manually: dotenvx get -f ${filePath}\n`
+      );
     }
     const decryptedContent = await this.processLineByLine(filePath, decryptedDotenv.success);
     return decryptedContent;

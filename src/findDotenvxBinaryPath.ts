@@ -23,16 +23,9 @@ export async function findDotenvxBinaryPath(): Promise<string | null> {
     // Global binary not found, fall through to local checks
   }
 
-  // Check local node_modules
-  if (!vscode.workspace.workspaceFolders && vscode.workspace.rootPath) {
-    const localPath = path.join(vscode.workspace.rootPath, 'node_modules', '.bin', 'dotenvx');
-    if (fs.existsSync(localPath)) {
-      return localPath;
-    }
-  }
-
+  // Check local node_modules in workspace folders
   if (vscode.workspace.workspaceFolders) {
-    for (const folder of Array.from(vscode.workspace.workspaceFolders)) {
+    for (const folder of vscode.workspace.workspaceFolders) {
       const localPath = path.join(folder.uri.fsPath, 'node_modules', '.bin', 'dotenvx');
       if (fs.existsSync(localPath)) {
         return localPath;
@@ -50,16 +43,9 @@ export async function findDotenvxBinaryPath(): Promise<string | null> {
 
 export async function findDotenvxModulePath(): Promise<string | null> {
   const dotenvxModule = path.join('node_modules', '@dotenvx', 'dotenvx', 'src', 'lib', 'main.js');
-  // Check local node_modules
-  if (!vscode.workspace.workspaceFolders && vscode.workspace.rootPath) {
-    const localPath = path.join(vscode.workspace.rootPath, dotenvxModule);
-    if (fs.existsSync(localPath)) {
-      return localPath;
-    }
-  }
 
   if (vscode.workspace.workspaceFolders) {
-    for (const folder of Array.from(vscode.workspace.workspaceFolders)) {
+    for (const folder of vscode.workspace.workspaceFolders) {
       const localPath = path.join(folder.uri.fsPath, dotenvxModule);
       if (fs.existsSync(localPath)) {
         return localPath;
