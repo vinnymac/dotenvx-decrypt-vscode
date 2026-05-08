@@ -8,11 +8,11 @@ import { CodeLensProvider } from './codeLens.js';
 class AutoReveal {
   private logger = new LogService();
 
-  async configureListeners(context: vscode.ExtensionContext) {
-    vscode.window.onDidChangeActiveTextEditor(async (editor) => {
+  configureListeners(context: vscode.ExtensionContext): vscode.Disposable[] {
+    const d1 = vscode.window.onDidChangeActiveTextEditor(async (editor) => {
       await decorator.redecorate(context, editor);
     });
-    vscode.workspace.onDidOpenTextDocument(async (event) => {
+    const d2 = vscode.workspace.onDidOpenTextDocument(async (event) => {
       const [openEditor] = vscode.window.visibleTextEditors.filter((editor) => {
         try {
           return editor.document.uri === event.uri;
@@ -24,11 +24,13 @@ class AutoReveal {
       await decorator.redecorate(context, openEditor);
     });
 
-    vscode.workspace.onDidChangeConfiguration(async (event) => {
+    const d3 = vscode.workspace.onDidChangeConfiguration(async (event) => {
       if (event.affectsConfiguration(Preferences.keys.enableAutoReveal)) {
         await decorator.redecorate(context, vscode.window.activeTextEditor);
       }
     });
+
+    return [d1, d2, d3];
   }
 
   async runAutoRevealCommand() {
@@ -42,9 +44,9 @@ class AutoReveal {
   async register(context: vscode.ExtensionContext) {
     decorator.redecorate(context, vscode.window.activeTextEditor);
 
-    await this.configureListeners(context);
+    const listenerDisposables = this.configureListeners(context);
 
-    const commandSubs = [];
+    const commandSubs: vscode.Disposable[] = [...listenerDisposables];
     if (preferences.displayAutoRevealCodeLensEnabled) {
       const codelensProvider = new CodeLensProvider();
       const codeLens = vscode.languages.registerCodeLensProvider(
@@ -52,7 +54,7 @@ class AutoReveal {
         codelensProvider,
       );
 
-      commandSubs.push(codeLens);
+      commandSubs.push(codeLens, codelensProvider);
     }
 
     const toggleSecretVisibilityCmd = vscode.commands.registerCommand(

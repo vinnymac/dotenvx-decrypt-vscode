@@ -236,7 +236,7 @@ export async function activate(context: vscode.ExtensionContext) {
       }
     },
   );
-  context.subscriptions.push(decryptSecretOnLineCmd);
+  disposableManager.register(decryptSecretOnLineCmd);
 
   const encryptSecretOnLineCmd = vscode.commands.registerCommand(
     CONSTANTS.COMMANDS.ENCRYPT_SECRET_LINE,

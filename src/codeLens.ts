@@ -2,16 +2,22 @@ import * as vscode from 'vscode';
 
 import { preferences } from './preferences.js';
 
-export class CodeLensProvider implements vscode.CodeLensProvider {
+export class CodeLensProvider implements vscode.CodeLensProvider, vscode.Disposable {
   private codeLenses: vscode.CodeLens[] = [];
   private topOfFileRange = new vscode.Range(0, 1, 10, 10);
   private _onDidChangeCodeLenses: vscode.EventEmitter<void> = new vscode.EventEmitter<void>();
   public readonly onDidChangeCodeLenses: vscode.Event<void> = this._onDidChangeCodeLenses.event;
+  private configDisposable: vscode.Disposable;
 
   constructor() {
-    vscode.workspace.onDidChangeConfiguration(() => {
+    this.configDisposable = vscode.workspace.onDidChangeConfiguration(() => {
       this._onDidChangeCodeLenses.fire();
     });
+  }
+
+  dispose() {
+    this.configDisposable.dispose();
+    this._onDidChangeCodeLenses.dispose();
   }
 
   public provideCodeLenses(
