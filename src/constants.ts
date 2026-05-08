@@ -37,6 +37,7 @@ export const CONSTANTS = {
   },
 
   REGEX: {
+    ENV_KEY: /^[a-zA-Z_][a-zA-Z_0-9]*$/,
     ENV_VAR: /([a-zA-Z_][a-zA-Z_0-9]*)=/,
     ENV_VAR_WITH_VALUE: /([a-zA-Z_][a-zA-Z_0-9]*)=['"]?([^'"]+)['"]?/,
     ENCRYPTED_VALUE: /^encrypted:.+/,

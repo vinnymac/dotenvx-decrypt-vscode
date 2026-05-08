@@ -21,6 +21,10 @@ export class DotenvVirtualDocumentProvider implements vscode.TextDocumentContent
 
     const regex = /([a-zA-Z_][a-zA-Z_0-9]*)=/;
     for await (const line of readline) {
+      if (line.trimStart().startsWith('#')) {
+        decryptedFileContent += `${line}\n`;
+        continue;
+      }
       const matches = regex.exec(line);
       regex.lastIndex = 0;
       if (matches) {

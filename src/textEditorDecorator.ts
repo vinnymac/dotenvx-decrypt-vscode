@@ -21,6 +21,9 @@ class TextEditorDecorator {
     const lines = sourceCode.split('\n');
     for (const line of lines) {
       lineIndex += 1;
+      if (line.trimStart().startsWith('#')) {
+        continue;
+      }
       regex.lastIndex = 0;
       const matches = regex.exec(line);
 

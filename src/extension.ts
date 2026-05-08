@@ -136,7 +136,7 @@ export async function activate(context: vscode.ExtensionContext) {
         prompt: 'Examples: DB_PASSWORD, RESEND_API_KEY, REDIS_CLUSTER_ENDPOINT',
         placeHolder: 'Enter a secret key',
         validateInput(value: string) {
-          if (/[a-zA-Z_][a-zA-Z_0-9]*/.exec(value)) {
+          if (CONSTANTS.REGEX.ENV_KEY.test(value)) {
             return null;
           }
           return 'Your secret key must only include the characters: _ A-Z 0-9, and start with: _ A-Z';
@@ -194,7 +194,7 @@ export async function activate(context: vscode.ExtensionContext) {
   disposableManager.register(copySecretOnLineCmd);
 
   const decryptSecretOnLineCmd = vscode.commands.registerCommand(
-    'dotenvx.decryptSecretOnLine',
+    CONSTANTS.COMMANDS.DECRYPT_SECRET_LINE,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
@@ -205,19 +205,19 @@ export async function activate(context: vscode.ExtensionContext) {
       const lineText = editor.document.lineAt(editor.selection.active.line);
       const matches = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec(lineText.text.trim());
       if (!matches) {
-        vscode.window.showErrorMessage('Nothing to decrypt.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NOTHING_TO_DECRYPT);
         return;
       }
 
       const [, key, value] = matches;
       if (!key) {
-        vscode.window.showErrorMessage('No secret key found unable to proceed.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_KEY_PROVIDED);
         return;
-      } else if (/^DOTENV_PUBLIC_KEY/.test(key)) {
-        vscode.window.showErrorMessage('The public key cannot be decrypted.');
+      } else if (CONSTANTS.REGEX.PUBLIC_KEY.test(key)) {
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.PUBLIC_KEY_NO_DECRYPT);
         return;
-      } else if (value && !/^encrypted:.+/.test(value)) {
-        vscode.window.showErrorMessage('The secret is not encrypted.');
+      } else if (value && !CONSTANTS.REGEX.ENCRYPTED_VALUE.test(value)) {
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.SECRET_NOT_ENCRYPTED);
         return;
       }
       const dotenvSecret = await dotenvxCommand.getSecretForKey(key, editor.document.fileName);
@@ -239,7 +239,7 @@ export async function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(decryptSecretOnLineCmd);
 
   const encryptSecretOnLineCmd = vscode.commands.registerCommand(
-    'dotenvx.encryptSecretOnLine',
+    CONSTANTS.COMMANDS.ENCRYPT_SECRET_LINE,
     async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
@@ -250,19 +250,19 @@ export async function activate(context: vscode.ExtensionContext) {
       const lineText = editor.document.lineAt(editor.selection.active.line);
       const matches = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec(lineText.text.trim());
       if (!matches) {
-        vscode.window.showErrorMessage('Nothing to encrypt.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NOTHING_TO_ENCRYPT);
         return;
       }
 
       const [, key, value] = matches;
       if (!key) {
-        vscode.window.showErrorMessage('No secret key found unable to proceed.');
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.NO_KEY_PROVIDED);
         return;
-      } else if (/^DOTENV_PUBLIC_KEY/.test(key)) {
-        vscode.window.showErrorMessage('The public key should never be encrypted.');
+      } else if (CONSTANTS.REGEX.PUBLIC_KEY.test(key)) {
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.PUBLIC_KEY_NO_ENCRYPT);
         return;
-      } else if (value && /^encrypted:.+/.test(value)) {
-        vscode.window.showErrorMessage('The secret is already encrypted.');
+      } else if (value && CONSTANTS.REGEX.ENCRYPTED_VALUE.test(value)) {
+        vscode.window.showErrorMessage(CONSTANTS.MESSAGES.SECRET_ALREADY_ENCRYPTED);
         return;
       }
       await dotenvxCommand.encrypt(editor.document.fileName, key);
