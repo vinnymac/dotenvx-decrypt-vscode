@@ -10,8 +10,9 @@
     "type": "git",
     "url": "https://github.com/vinnymac/dotenvx-decrypt-vscode"
   },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
+  "packageManager": "pnpm@11.0.8",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -289,31 +290,31 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run package",
-    "compile": "npm run type:check && node scripts/build.mjs",
+    "vscode:prepublish": "pnpm run package",
+    "compile": "pnpm run type:check && node scripts/build.mjs",
     "type:check": "tsc --noEmit -p ./",
     "watch": "npm-run-all -p watch:*",
     "watch:esbuild": "node scripts/build.mjs --watch",
     "watch:tsc": "tsc --noEmit -w -p ./",
-    "package": "npm run type:check && node scripts/build.mjs --production",
-    "pretest": "npm run compile && npm run lint",
+    "package": "pnpm run type:check && node scripts/build.mjs --production",
+    "pretest": "pnpm run compile && pnpm run lint",
     "lint": "eslint src",
-    "test": "npm run test:unit && npm run test:integration",
+    "test": "pnpm run test:unit && pnpm run test:integration",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:unit:coverage": "vitest run --coverage",
     "test:integration": "vscode-test",
-    "vsix": "vsce package",
-    "pub": "vsce publish",
-    "pre:vsix": "vsce package --pre-release",
-    "pre:pub": "vsce publish --pre-release",
+    "vsix": "vsce package --no-dependencies",
+    "pub": "vsce publish --no-dependencies",
+    "pre:vsix": "vsce package --pre-release --no-dependencies",
+    "pre:pub": "vsce publish --pre-release --no-dependencies",
     "prepare": "husky",
     "format": "prettier --write ."
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "20.x",
-    "@types/vscode": "^1.118.0",
+    "@types/node": "22.x",
+    "@types/vscode": "^1.90.0",
     "@vitest/coverage-v8": "^4.1.5",
     "@vscode/test-cli": "^0.0.12",
     "@vscode/test-electron": "^2.5.2",
@@ -337,5 +338,8 @@
       "prettier --write"
     ],
     "*.{mjs,md,json,yml}": "prettier --write"
+  },
+  "volta": {
+    "node": "24.15.0"
   }
 }
