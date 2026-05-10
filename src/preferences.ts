@@ -17,7 +17,7 @@ export class Preferences {
     displayContextMenuCopySecretOnLine: 'dotenvx.displayContextMenuCopySecretOnLine',
     displayContextMenuDecryptSecretOnLine: 'dotenvx.displayContextMenuDecryptSecretOnLine',
     displayContextMenuEncryptSecretOnLine: 'dotenvx.displayContextMenuEncryptSecretOnLine',
-    autoSearchForLocalDotenvxBinary: 'dotenvx.autoSearchForLocalDotenvxBinary',
+    clipboardClearTimeoutSeconds: 'dotenvx.clipboardClearTimeoutSeconds',
   };
 
   public async autoRevealToggle(toggle: boolean) {
@@ -52,10 +52,6 @@ export class Preferences {
     return Boolean(Preferences.userConfig.get(Preferences.keys.displayContextMenuCopySecretOnLine));
   }
 
-  get autoSearchForLocalDotenvxBinaryEnabled() {
-    return Boolean(Preferences.userConfig.get(Preferences.keys.autoSearchForLocalDotenvxBinary));
-  }
-
   get displayContextMenuDecryptSecretOnLineEnabled() {
     return Boolean(
       Preferences.userConfig.get(Preferences.keys.displayContextMenuDecryptSecretOnLine),
@@ -66,6 +62,10 @@ export class Preferences {
     return Boolean(
       Preferences.userConfig.get(Preferences.keys.displayContextMenuEncryptSecretOnLine),
     );
+  }
+
+  get clipboardClearTimeoutSeconds(): number {
+    return Number(Preferences.userConfig.get(Preferences.keys.clipboardClearTimeoutSeconds) ?? 30);
   }
 }
 

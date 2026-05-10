@@ -1,25 +1,35 @@
 import * as vscode from 'vscode';
 
 import { preferences } from './preferences.js';
+import { CONSTANTS } from './constants.js';
 
-export class CodeLensProvider implements vscode.CodeLensProvider {
-  private codeLenses: vscode.CodeLens[] = [];
+export class CodeLensProvider implements vscode.CodeLensProvider, vscode.Disposable {
   private topOfFileRange = new vscode.Range(0, 1, 10, 10);
   private _onDidChangeCodeLenses: vscode.EventEmitter<void> = new vscode.EventEmitter<void>();
   public readonly onDidChangeCodeLenses: vscode.Event<void> = this._onDidChangeCodeLenses.event;
+  private configDisposable: vscode.Disposable;
 
   constructor() {
-    vscode.workspace.onDidChangeConfiguration((_) => {
-      this._onDidChangeCodeLenses.fire();
+    this.configDisposable = vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('dotenvx')) {
+        this._onDidChangeCodeLenses.fire();
+      }
     });
+  }
+
+  dispose() {
+    this.configDisposable.dispose();
+    this._onDidChangeCodeLenses.dispose();
   }
 
   public provideCodeLenses(
     _document: vscode.TextDocument,
     _token: vscode.CancellationToken,
-  ): vscode.CodeLens[] | Thenable<vscode.CodeLens[]> {
-    this.codeLenses = [new vscode.CodeLens(this.topOfFileRange, this.getCodeLensCommand())];
-    return this.codeLenses;
+  ): vscode.CodeLens[] {
+    if (!preferences.displayAutoRevealCodeLensEnabled) {
+      return [];
+    }
+    return [new vscode.CodeLens(this.topOfFileRange, this.getCodeLensCommand())];
   }
 
   public resolveCodeLens(codeLens: vscode.CodeLens, _token: vscode.CancellationToken) {
@@ -32,7 +42,7 @@ export class CodeLensProvider implements vscode.CodeLensProvider {
     return {
       title,
       tooltip: title,
-      command: 'dotenvx.toggleSecretVisibility',
+      command: CONSTANTS.COMMANDS.TOGGLE_VISIBILITY,
     };
   }
 }

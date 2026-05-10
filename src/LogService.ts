@@ -2,23 +2,34 @@ import * as vscode from 'vscode';
 
 type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'NONE';
 
-export const dotenvxOutputChannel = vscode.window.createOutputChannel('Dotenvx', 'dotenv');
+let _outputChannel: vscode.OutputChannel | undefined;
+function getOutputChannel(): vscode.OutputChannel {
+  if (!_outputChannel) {
+    _outputChannel = vscode.window.createOutputChannel('Dotenvx', 'dotenv');
+  }
+  return _outputChannel;
+}
 
 export class LogService {
-  private outputChannel = dotenvxOutputChannel;
+  private get outputChannel() {
+    return getOutputChannel();
+  }
 
-  private logLevel: LogLevel = 'INFO';
+  private static logLevel: LogLevel = 'INFO';
 
+  /**
+   * Set the log level for all LogService instances.
+   */
   public setOutputLevel(logLevel: LogLevel) {
-    this.logLevel = logLevel;
+    LogService.logLevel = logLevel;
   }
 
   public debug(message: string, data?: unknown): void {
     if (
-      this.logLevel === 'NONE' ||
-      this.logLevel === 'INFO' ||
-      this.logLevel === 'WARN' ||
-      this.logLevel === 'ERROR'
+      LogService.logLevel === 'NONE' ||
+      LogService.logLevel === 'INFO' ||
+      LogService.logLevel === 'WARN' ||
+      LogService.logLevel === 'ERROR'
     ) {
       return;
     }
@@ -29,7 +40,11 @@ export class LogService {
   }
 
   public info(message: string, data?: unknown): void {
-    if (this.logLevel === 'NONE' || this.logLevel === 'WARN' || this.logLevel === 'ERROR') {
+    if (
+      LogService.logLevel === 'NONE' ||
+      LogService.logLevel === 'WARN' ||
+      LogService.logLevel === 'ERROR'
+    ) {
       return;
     }
     this.message(message, 'INFO');
@@ -39,7 +54,7 @@ export class LogService {
   }
 
   public warn(message: string, data?: unknown): void {
-    if (this.logLevel === 'NONE' || this.logLevel === 'ERROR') {
+    if (LogService.logLevel === 'NONE' || LogService.logLevel === 'ERROR') {
       return;
     }
     this.message(message, 'WARN');
@@ -49,7 +64,7 @@ export class LogService {
   }
 
   public error(message: string, error?: unknown) {
-    if (this.logLevel === 'NONE') {
+    if (LogService.logLevel === 'NONE') {
       return;
     }
     this.message(message, 'ERROR');

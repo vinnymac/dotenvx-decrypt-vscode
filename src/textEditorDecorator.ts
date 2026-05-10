@@ -5,7 +5,64 @@ import { preferences } from './preferences.js';
 import { LogService } from './LogService.js';
 import { dotenvxCommand } from './command.js';
 
-class TextEditorDecorator {
+export interface Patch {
+  key: string;
+  secret: string | undefined;
+  encryptedSecret: string;
+  start: { line: number; column: number };
+  end: { line: number; column: number };
+}
+
+export function buildPatches(
+  sourceCode: string,
+  decryptedDotenv: Record<string, string | undefined>,
+): Patch[] {
+  const patches: Patch[] = [];
+  const regex = /([a-zA-Z_][a-zA-Z_0-9]*)=(.+)/;
+  let lineIndex = 0;
+
+  const lines = sourceCode.split('\n');
+  for (const line of lines) {
+    lineIndex += 1;
+    if (line.trimStart().startsWith('#')) {
+      continue;
+    }
+    regex.lastIndex = 0;
+    const matches = regex.exec(line);
+
+    if (!matches) {
+      continue;
+    }
+    const [, key, encryptedSecret] = matches;
+    if (key.startsWith('DOTENV_PUBLIC_KEY')) {
+      continue;
+    }
+
+    if (!encryptedSecret) {
+      continue;
+    }
+
+    if (!(key in decryptedDotenv)) {
+      continue;
+    }
+    const secret = decryptedDotenv[key];
+
+    const startIndex = line.indexOf(encryptedSecret);
+    const endIndex = startIndex + encryptedSecret.length;
+
+    patches.push({
+      key,
+      secret,
+      encryptedSecret,
+      start: { line: lineIndex, column: startIndex },
+      end: { line: lineIndex, column: endIndex },
+    });
+  }
+
+  return patches;
+}
+
+class TextEditorDecorator implements vscode.Disposable {
   private maskDecoration = vscode.window.createTextEditorDecorationType({
     letterSpacing: '-1ch',
     opacity: '0',
@@ -13,54 +70,11 @@ class TextEditorDecorator {
 
   private logger = new LogService();
 
-  private buildPatches(sourceCode: string, decryptedDotenv: Record<string, string | undefined>) {
-    const patches = [];
-    const regex = /([a-zA-Z_][a-zA-Z_0-9]*)=(.+)/;
-    let lineIndex = 0;
-
-    const lines = sourceCode.split('\n');
-    for (const line of lines) {
-      lineIndex += 1;
-      regex.lastIndex = 0;
-      const matches = regex.exec(line);
-
-      if (!matches) {
-        continue;
-      }
-      const [, key, encryptedSecret] = matches;
-      if (key.startsWith('DOTENV_PUBLIC_KEY')) {
-        continue;
-      }
-
-      if (!encryptedSecret) {
-        continue;
-      }
-
-      if (!(key in decryptedDotenv)) {
-        continue;
-      }
-      const secret = decryptedDotenv[key];
-
-      const startIndex = line.indexOf(encryptedSecret);
-      const endIndex = startIndex + encryptedSecret.length;
-
-      patches.push({
-        key,
-        secret,
-        encryptedSecret,
-        start: { line: lineIndex, column: startIndex },
-        end: { line: lineIndex, column: endIndex },
-      });
-    }
-
-    return patches;
+  public dispose(): void {
+    this.maskDecoration.dispose();
   }
 
-  private apply(
-    _ctx: vscode.ExtensionContext,
-    editor: vscode.TextEditor,
-    patches: ReturnType<typeof this.buildPatches>,
-  ) {
+  private apply(_ctx: vscode.ExtensionContext, editor: vscode.TextEditor, patches: Patch[]) {
     const decorations = patches.map((patch) => {
       const range = new vscode.Range(
         new vscode.Position(patch.start.line - 1, patch.start.column),
@@ -104,7 +118,7 @@ class TextEditorDecorator {
           return;
         }
         const sourceCode = editor.document.getText();
-        const patches = this.buildPatches(sourceCode, decryptedDotenv.success);
+        const patches = buildPatches(sourceCode, decryptedDotenv.success);
         this.apply(context, editor, patches);
       }
     } catch (e) {
