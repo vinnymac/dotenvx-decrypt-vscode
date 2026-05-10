@@ -17,84 +17,52 @@ describe('Preferences', () => {
   });
 
   describe('keys', () => {
-    it('has correct key for enableAutoReveal', () => {
-      expect(Preferences.keys.enableAutoReveal).toBe('dotenvx.enableAutoReveal');
-    });
-
-    it('has correct key for displayAutoRevealCodeLens', () => {
-      expect(Preferences.keys.displayAutoRevealCodeLens).toBe('dotenvx.displayAutoRevealCodeLens');
+    it.each([
+      ['enableAutoReveal', 'dotenvx.enableAutoReveal'],
+      ['displayAutoRevealCodeLens', 'dotenvx.displayAutoRevealCodeLens'],
+      ['displayAutoRevealNavigationButton', 'dotenvx.displayAutoRevealNavigationButton'],
+      ['displayCopyToClipboardButton', 'dotenvx.displayCopyToClipboardButton'],
+      ['displaySetSecretButton', 'dotenvx.displaySetSecretButton'],
+      ['displayContextMenuCopySecretOnLine', 'dotenvx.displayContextMenuCopySecretOnLine'],
+      ['displayContextMenuDecryptSecretOnLine', 'dotenvx.displayContextMenuDecryptSecretOnLine'],
+      ['displayContextMenuEncryptSecretOnLine', 'dotenvx.displayContextMenuEncryptSecretOnLine'],
+      ['clipboardClearTimeoutSeconds', 'dotenvx.clipboardClearTimeoutSeconds'],
+    ] as const)('keys.%s === %j', (key, expected) => {
+      expect(Preferences.keys[key]).toBe(expected);
     });
   });
 
   describe('autoRevealToggle', () => {
-    it('updates the global config with true', async () => {
-      await preferences.autoRevealToggle(true);
+    it.each([true, false] as const)('updates the global config with %s', async (value) => {
+      await preferences.autoRevealToggle(value);
       expect(mockUpdate).toHaveBeenCalledWith(
         'dotenvx.enableAutoReveal',
-        true,
-        vscode.ConfigurationTarget.Global,
-      );
-    });
-
-    it('updates the global config with false', async () => {
-      await preferences.autoRevealToggle(false);
-      expect(mockUpdate).toHaveBeenCalledWith(
-        'dotenvx.enableAutoReveal',
-        false,
+        value,
         vscode.ConfigurationTarget.Global,
       );
     });
   });
 
   describe('boolean getters', () => {
-    it('autoRevealEnabled returns true when config is true', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.autoRevealEnabled).toBe(true);
-    });
-
-    it('autoRevealEnabled returns false when config is undefined', () => {
-      mockGet.mockReturnValue(undefined);
-      expect(preferences.autoRevealEnabled).toBe(false);
-    });
-
-    it('autoRevealEnabled returns false when config is false', () => {
-      mockGet.mockReturnValue(false);
-      expect(preferences.autoRevealEnabled).toBe(false);
-    });
-
-    it('displayAutoRevealCodeLensEnabled reads from config', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.displayAutoRevealCodeLensEnabled).toBe(true);
-    });
-
-    it('displayAutoRevealNavigationButtonEnabled reads from config', () => {
-      mockGet.mockReturnValue(false);
-      expect(preferences.displayAutoRevealNavigationButtonEnabled).toBe(false);
-    });
-
-    it('displayCopyToClipboardButtonEnabled reads from config', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.displayCopyToClipboardButtonEnabled).toBe(true);
-    });
-
-    it('displaySetSecretButtonEnabled reads from config', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.displaySetSecretButtonEnabled).toBe(true);
-    });
-
-    it('displayContextMenuCopySecretOnLineEnabled reads from config', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.displayContextMenuCopySecretOnLineEnabled).toBe(true);
-    });
-
-    it('displayContextMenuDecryptSecretOnLineEnabled reads from config', () => {
-      mockGet.mockReturnValue(false);
-      expect(preferences.displayContextMenuDecryptSecretOnLineEnabled).toBe(false);
-    });
-
-    it('displayContextMenuEncryptSecretOnLineEnabled reads from config', () => {
-      mockGet.mockReturnValue(true);
-      expect(preferences.displayContextMenuEncryptSecretOnLineEnabled).toBe(true);
+    it.each([
+      ['autoRevealEnabled', 'dotenvx.enableAutoReveal'],
+      ['displayAutoRevealCodeLensEnabled', 'dotenvx.displayAutoRevealCodeLens'],
+      ['displayAutoRevealNavigationButtonEnabled', 'dotenvx.displayAutoRevealNavigationButton'],
+      ['displayCopyToClipboardButtonEnabled', 'dotenvx.displayCopyToClipboardButton'],
+      ['displaySetSecretButtonEnabled', 'dotenvx.displaySetSecretButton'],
+      ['displayContextMenuCopySecretOnLineEnabled', 'dotenvx.displayContextMenuCopySecretOnLine'],
+      [
+        'displayContextMenuDecryptSecretOnLineEnabled',
+        'dotenvx.displayContextMenuDecryptSecretOnLine',
+      ],
+      [
+        'displayContextMenuEncryptSecretOnLineEnabled',
+        'dotenvx.displayContextMenuEncryptSecretOnLine',
+      ],
+    ] as const)('%s reads from config key %j and returns boolean', (getter, configKey) => {
+      mockGet.mockImplementation((key: string) => (key === configKey ? true : undefined));
+      expect(preferences[getter]).toBe(true);
+      expect(mockGet).toHaveBeenCalledWith(configKey);
     });
 
     it('coerces truthy non-boolean values to true', () => {
@@ -105,6 +73,28 @@ describe('Preferences', () => {
     it('coerces falsy non-boolean values to false', () => {
       mockGet.mockReturnValue(0);
       expect(preferences.autoRevealEnabled).toBe(false);
+    });
+
+    it('returns false when config is undefined', () => {
+      mockGet.mockReturnValue(undefined);
+      expect(preferences.autoRevealEnabled).toBe(false);
+    });
+  });
+
+  describe('clipboardClearTimeoutSeconds', () => {
+    it('returns the configured value', () => {
+      mockGet.mockReturnValue(60);
+      expect(preferences.clipboardClearTimeoutSeconds).toBe(60);
+    });
+
+    it('defaults to 30 when undefined', () => {
+      mockGet.mockReturnValue(undefined);
+      expect(preferences.clipboardClearTimeoutSeconds).toBe(30);
+    });
+
+    it('returns 0 when set to 0', () => {
+      mockGet.mockReturnValue(0);
+      expect(preferences.clipboardClearTimeoutSeconds).toBe(0);
     });
   });
 });

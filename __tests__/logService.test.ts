@@ -1,9 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as vscode from 'vscode';
 import { LogService } from '../src/LogService.js';
 
-// The module-level _outputChannel is created lazily on first use.
-// We capture the mock channel returned by createOutputChannel.
 const mockChannel = {
   appendLine: vi.fn(),
   show: vi.fn(),
@@ -19,60 +17,45 @@ describe('LogService', () => {
       mockChannel as unknown as ReturnType<typeof vscode.window.createOutputChannel>,
     );
     logger = new LogService();
-    // Reset static log level to default for each test
+    logger.setOutputLevel('INFO');
+  });
+
+  afterEach(() => {
     logger.setOutputLevel('INFO');
   });
 
   describe('level filtering', () => {
-    it('logs info messages at INFO level', () => {
-      logger.setOutputLevel('INFO');
-      logger.info('hello');
-      expect(mockChannel.appendLine).toHaveBeenCalledWith(expect.stringContaining('hello'));
-    });
-
-    it('does not log debug messages at INFO level', () => {
-      logger.setOutputLevel('INFO');
-      logger.debug('debug msg');
-      expect(mockChannel.appendLine).not.toHaveBeenCalled();
-    });
-
-    it('logs debug messages at DEBUG level', () => {
-      logger.setOutputLevel('DEBUG');
-      logger.debug('debug msg');
-      expect(mockChannel.appendLine).toHaveBeenCalledWith(expect.stringContaining('debug msg'));
-    });
-
-    it('does not log info messages at WARN level', () => {
-      logger.setOutputLevel('WARN');
-      logger.info('info msg');
-      expect(mockChannel.appendLine).not.toHaveBeenCalled();
-    });
-
-    it('logs warn messages at WARN level', () => {
-      logger.setOutputLevel('WARN');
-      logger.warn('warning');
-      expect(mockChannel.appendLine).toHaveBeenCalledWith(expect.stringContaining('warning'));
-    });
-
-    it('does not log warn messages at ERROR level', () => {
-      logger.setOutputLevel('ERROR');
-      logger.warn('warning');
-      expect(mockChannel.appendLine).not.toHaveBeenCalled();
-    });
-
-    it('logs error messages at ERROR level', () => {
-      logger.setOutputLevel('ERROR');
-      logger.error('bad thing');
-      expect(mockChannel.appendLine).toHaveBeenCalledWith(expect.stringContaining('bad thing'));
-    });
-
-    it('logs nothing at NONE level', () => {
-      logger.setOutputLevel('NONE');
-      logger.debug('d');
-      logger.info('i');
-      logger.warn('w');
-      logger.error('e');
-      expect(mockChannel.appendLine).not.toHaveBeenCalled();
+    it.each([
+      ['DEBUG', 'debug', true],
+      ['DEBUG', 'info', true],
+      ['DEBUG', 'warn', true],
+      ['DEBUG', 'error', true],
+      ['INFO', 'debug', false],
+      ['INFO', 'info', true],
+      ['INFO', 'warn', true],
+      ['INFO', 'error', true],
+      ['WARN', 'debug', false],
+      ['WARN', 'info', false],
+      ['WARN', 'warn', true],
+      ['WARN', 'error', true],
+      ['ERROR', 'debug', false],
+      ['ERROR', 'info', false],
+      ['ERROR', 'warn', false],
+      ['ERROR', 'error', true],
+      ['NONE', 'debug', false],
+      ['NONE', 'info', false],
+      ['NONE', 'warn', false],
+      ['NONE', 'error', false],
+    ] as const)('at %s level, %s() %s', (level, method, shouldLog) => {
+      logger.setOutputLevel(level);
+      logger[method]('test message');
+      if (shouldLog) {
+        expect(mockChannel.appendLine).toHaveBeenCalledWith(
+          expect.stringContaining('test message'),
+        );
+      } else {
+        expect(mockChannel.appendLine).not.toHaveBeenCalled();
+      }
     });
   });
 

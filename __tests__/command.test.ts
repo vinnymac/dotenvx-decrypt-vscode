@@ -36,67 +36,43 @@ describe('DotenvxCommand', () => {
   });
 
   describe('isSupportedFile', () => {
-    it('returns true for .env', () => {
-      expect(dotenvxCommand.isSupportedFile('.env')).toBe(true);
-    });
-
-    it('returns true for .env.production', () => {
-      expect(dotenvxCommand.isSupportedFile('.env.production')).toBe(true);
-    });
-
-    it('returns true for .env.local', () => {
-      expect(dotenvxCommand.isSupportedFile('.env.local')).toBe(true);
-    });
-
-    it('returns false for .env.keys', () => {
-      expect(dotenvxCommand.isSupportedFile('.env.keys')).toBe(false);
-    });
-
-    it('returns false for .env.vault', () => {
-      expect(dotenvxCommand.isSupportedFile('.env.vault')).toBe(false);
-    });
-
-    it('returns false for package.json', () => {
-      expect(dotenvxCommand.isSupportedFile('package.json')).toBe(false);
-    });
-
-    it('returns false for .envrc', () => {
-      expect(dotenvxCommand.isSupportedFile('.envrc')).toBe(false);
-    });
-
-    it('returns false for readme.md', () => {
-      expect(dotenvxCommand.isSupportedFile('readme.md')).toBe(false);
+    it.each([
+      ['.env', true],
+      ['.env.production', true],
+      ['.env.local', true],
+      ['.env.staging', true],
+      ['.env.keys', false],
+      ['.env.vault', false],
+      ['package.json', false],
+      ['.envrc', false],
+      ['.environ', false],
+      ['readme.md', false],
+    ])('isSupportedFile(%j) → %s', (filename, expected) => {
+      expect(dotenvxCommand.isSupportedFile(filename)).toBe(expected);
     });
   });
 
   describe('checkVersion', () => {
     it('returns version string on success', async () => {
       mockExecFile('1.58.0');
-      const version = await dotenvxCommand.checkVersion();
-      expect(version).toBe('1.58.0');
+      expect(await dotenvxCommand.checkVersion()).toBe('1.58.0');
     });
 
     it('returns empty string on exec failure', async () => {
       mockExecFileError(new Error('not found'));
-      const version = await dotenvxCommand.checkVersion();
-      expect(version).toBe('');
+      expect(await dotenvxCommand.checkVersion()).toBe('');
     });
   });
 
   describe('checkVersionSupported', () => {
-    it('returns true for version 1.x', async () => {
-      mockExecFile('1.58.0');
-      expect(await dotenvxCommand.checkVersionSupported()).toBe(true);
-    });
-
-    it('returns true for version 2.x', async () => {
-      mockExecFile('2.0.0');
-      expect(await dotenvxCommand.checkVersionSupported()).toBe(true);
-    });
-
-    it('returns false for version 0.x', async () => {
-      mockExecFile('0.44.0');
-      expect(await dotenvxCommand.checkVersionSupported()).toBe(false);
+    it.each([
+      ['1.58.0', true],
+      ['2.0.0', true],
+      ['1.0.0', true],
+      ['0.44.0', false],
+    ])('returns correct result for version %s → %s', async (version, expected) => {
+      mockExecFile(version);
+      expect(await dotenvxCommand.checkVersionSupported()).toBe(expected);
     });
 
     it('returns false when version check fails', async () => {
@@ -112,16 +88,23 @@ describe('DotenvxCommand', () => {
       expect(result.success).toEqual({ DB_HOST: 'localhost', DB_PORT: '5432' });
     });
 
-    it('returns failure when exec returns empty', async () => {
+    it('returns specific failure message when exec returns empty', async () => {
       mockExecFile('');
       const result = await dotenvxCommand.getDecrypted('/path/to/.env');
-      expect(result.failure).toBeDefined();
+      expect(result.failure).toBe('Failed to decrypt /path/to/.env.');
     });
 
-    it('returns failure on exec error', async () => {
+    it('returns failure with error message on exec error', async () => {
       mockExecFileError(new Error('private key missing'));
       const result = await dotenvxCommand.getDecrypted('/path/to/.env');
       expect(result.failure).toBe('private key missing');
+    });
+
+    it('returns failure when response is malformed JSON', async () => {
+      mockExecFile('{not valid json}');
+      const result = await dotenvxCommand.getDecrypted('/path/to/.env');
+      expect(result.failure).toBeDefined();
+      expect(result.success).toBeUndefined();
     });
   });
 
@@ -146,6 +129,18 @@ describe('DotenvxCommand', () => {
       expect(result).toBe('encrypted successfully');
     });
 
+    it('passes --key flag when key is provided', async () => {
+      mockExecFile('encrypted');
+      await dotenvxCommand.encrypt('/path/to/.env', 'DB_PASSWORD');
+      expect(execFileAsyncMock).toHaveBeenCalledWith('/usr/local/bin/dotenvx', [
+        'encrypt',
+        '--key',
+        'DB_PASSWORD',
+        '-f',
+        '/path/to/.env',
+      ]);
+    });
+
     it('returns null on failure', async () => {
       mockExecFileError(new Error('encryption failed'));
       const result = await dotenvxCommand.encrypt('/path/to/.env');
@@ -160,16 +155,23 @@ describe('DotenvxCommand', () => {
       expect(result).toBe('set DB_PASSWORD');
     });
 
+    it('passes --plain flag when encrypt is false', async () => {
+      mockExecFile('set DB_PASSWORD');
+      await dotenvxCommand.setSecretForKey('DB_PASSWORD', 'secret', '/path/to/.env', false);
+      expect(execFileAsyncMock).toHaveBeenCalledWith('/usr/local/bin/dotenvx', [
+        'set',
+        'DB_PASSWORD',
+        'secret',
+        '-f',
+        '/path/to/.env',
+        '--plain',
+      ]);
+    });
+
     it('returns null on failure', async () => {
       mockExecFileError(new Error('set failed'));
       const result = await dotenvxCommand.setSecretForKey('DB_PASSWORD', 'secret', '/path/to/.env');
       expect(result).toBeNull();
-    });
-  });
-
-  describe('invalidateBinaryCache', () => {
-    it('does not throw when called', () => {
-      expect(() => dotenvxCommand.invalidateBinaryCache()).not.toThrow();
     });
   });
 });

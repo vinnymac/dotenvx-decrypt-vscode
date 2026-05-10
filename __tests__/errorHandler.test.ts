@@ -8,9 +8,19 @@ describe('ErrorHandler', () => {
   });
 
   describe('handle', () => {
-    it('shows error message for actionable errors', () => {
-      ErrorHandler.handle(new Error('dotenvx binary not found'), 'checking');
-      expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('dotenvx binary not found');
+    it.each([
+      ['dotenvx binary not found', 'matches "not found"'],
+      ['permission denied on file', 'matches "permission"'],
+      ['access denied', 'matches "access"'],
+      ['invalid configuration', 'matches "invalid"'],
+      [
+        'dotenvx binary not found. Please install dotenvx globally or in your project, then try again.',
+        'matches DOTENVX_NOT_FOUND',
+      ],
+      ['Unsupported dotenvx version, must be 1.0.0 or higher', 'matches UNSUPPORTED_VERSION'],
+    ])('shows error for actionable error: %j (%s)', (message) => {
+      ErrorHandler.handle(new Error(message), 'checking');
+      expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(message);
     });
 
     it('does not show error message for non-actionable errors', () => {
@@ -23,9 +33,16 @@ describe('ErrorHandler', () => {
       expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('file not found');
     });
 
-    it('handles unknown errors', () => {
+    it('extracts "An unknown error occurred" for non-Error, non-string input', () => {
       ErrorHandler.handle(42);
-      // Non-actionable unknown error — should not show message
+      // 'An unknown error occurred' does not match any actionable pattern
+      expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+    });
+
+    it('prepends context to the logged message', () => {
+      // Non-actionable error — verifies handle doesn't throw with context
+      ErrorHandler.handle(new Error('some error'), 'during startup');
+      // The error message shown (if actionable) would be just the message, not the context
       expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
     });
   });

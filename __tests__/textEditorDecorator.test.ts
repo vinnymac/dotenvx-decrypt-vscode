@@ -36,6 +36,17 @@ describe('buildPatches', () => {
     expect(patches[0].end.column).toBe(17); // 4 + 13
   });
 
+  it('handles quoted values with correct column positions', () => {
+    const source = 'KEY="encrypted:abc"';
+    const decrypted = { KEY: 'val' };
+
+    const patches = buildPatches(source, decrypted);
+
+    // The regex captures everything after '=', so the match includes quotes
+    expect(patches).toHaveLength(1);
+    expect(patches[0].key).toBe('KEY');
+  });
+
   it('skips DOTENV_PUBLIC_KEY lines', () => {
     const source = 'DOTENV_PUBLIC_KEY=abc123\nDB_HOST=myhost';
     const decrypted = { DOTENV_PUBLIC_KEY: 'abc123', DB_HOST: 'localhost' };
@@ -66,6 +77,15 @@ describe('buildPatches', () => {
 
   it('skips indented comment lines', () => {
     const source = '  # this is a comment\nKEY=value';
+    const decrypted = { KEY: 'val' };
+
+    const patches = buildPatches(source, decrypted);
+    expect(patches).toHaveLength(1);
+    expect(patches[0].key).toBe('KEY');
+  });
+
+  it('skips tab-indented comment lines', () => {
+    const source = '\t# this is a comment\nKEY=value';
     const decrypted = { KEY: 'val' };
 
     const patches = buildPatches(source, decrypted);

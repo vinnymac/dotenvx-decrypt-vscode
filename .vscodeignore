@@ -12,7 +12,6 @@ vsc-extension-quickstart.md
 **/*.map
 **/*.ts
 **/.vscode-test.*
-images/demo.gif
 scripts/**
 __tests__/**
 vitest.config.ts

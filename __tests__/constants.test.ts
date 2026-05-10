@@ -3,154 +3,89 @@ import { CONSTANTS } from '../src/constants.js';
 
 describe('CONSTANTS.REGEX', () => {
   describe('ENV_KEY', () => {
-    it('matches simple key', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('DB_PASSWORD')).toBe(true);
-    });
-
-    it('matches underscore-prefixed key', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('_KEY')).toBe(true);
-    });
-
-    it('matches key with numbers', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('KEY_123')).toBe(true);
-    });
-
-    it('matches single letter key', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('A')).toBe(true);
-    });
-
-    it('does not match key starting with number', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('123KEY')).toBe(false);
-    });
-
-    it('does not match empty string', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('')).toBe(false);
-    });
-
-    it('does not match string with spaces', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('MY KEY')).toBe(false);
-    });
-
-    it('does not match string with special characters', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('!!!DB_PASS!!!')).toBe(false);
-    });
-
-    it('does not match string with hyphens', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('MY-KEY')).toBe(false);
-    });
-
-    it('does not match key=value format', () => {
-      expect(CONSTANTS.REGEX.ENV_KEY.test('KEY=value')).toBe(false);
+    it.each([
+      ['DB_PASSWORD', true],
+      ['_KEY', true],
+      ['KEY_123', true],
+      ['A', true],
+      ['123KEY', false],
+      ['', false],
+      ['MY KEY', false],
+      ['!!!DB_PASS!!!', false],
+      ['MY-KEY', false],
+      ['KEY=value', false],
+    ])('ENV_KEY.test(%j) → %s', (input, expected) => {
+      expect(CONSTANTS.REGEX.ENV_KEY.test(input)).toBe(expected);
     });
   });
 
   describe('ENV_VAR', () => {
-    it('matches KEY=value', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR.exec('KEY=value');
+    it.each([
+      ['KEY=value', 'KEY'],
+      ['_KEY=value', '_KEY'],
+      ['KEY=', 'KEY'],
+      ['KEY_123=abc', 'KEY_123'],
+    ])('ENV_VAR.exec(%j) captures key %j', (input, expectedKey) => {
+      const match = CONSTANTS.REGEX.ENV_VAR.exec(input);
       expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
+      expect(match![1]).toBe(expectedKey);
     });
 
-    it('matches _KEY=value', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR.exec('_KEY=value');
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('_KEY');
-    });
-
-    it('matches KEY= (empty value)', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR.exec('KEY=');
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
-    });
-
-    it('does not match lines without equals sign', () => {
-      expect(CONSTANTS.REGEX.ENV_VAR.exec('just a comment')).toBeNull();
-    });
-
-    it('does not match bare equals sign', () => {
-      expect(CONSTANTS.REGEX.ENV_VAR.exec('=value')).toBeNull();
+    it.each([['just a comment'], ['=value'], ['']])('ENV_VAR.exec(%j) returns null', (input) => {
+      expect(CONSTANTS.REGEX.ENV_VAR.exec(input)).toBeNull();
     });
   });
 
   describe('ENV_VAR_WITH_VALUE', () => {
-    it('captures key and unquoted value', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec('KEY=myvalue');
+    it.each([
+      ['KEY=myvalue', 'KEY', 'myvalue'],
+      ['KEY="myvalue"', 'KEY', 'myvalue'],
+      ["KEY='myvalue'", 'KEY', 'myvalue'],
+      ['KEY=abc=def', 'KEY', 'abc=def'],
+      ['DB_URL="postgres://host:5432/db"', 'DB_URL', 'postgres://host:5432/db'],
+    ])('ENV_VAR_WITH_VALUE.exec(%j) captures [%j, %j]', (input, expectedKey, expectedValue) => {
+      const match = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec(input);
       expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
-      expect(match![2]).toBe('myvalue');
-    });
-
-    it('captures key and double-quoted value', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec('KEY="myvalue"');
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
-      expect(match![2]).toBe('myvalue');
-    });
-
-    it('captures key and single-quoted value', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec("KEY='myvalue'");
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
-      expect(match![2]).toBe('myvalue');
-    });
-
-    it('handles values containing equals signs', () => {
-      const match = CONSTANTS.REGEX.ENV_VAR_WITH_VALUE.exec('KEY=abc=def');
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('KEY');
-      expect(match![2]).toBe('abc=def');
+      expect(match![1]).toBe(expectedKey);
+      expect(match![2]).toBe(expectedValue);
     });
   });
 
   describe('ENCRYPTED_VALUE', () => {
-    it('matches encrypted: prefix', () => {
-      expect(CONSTANTS.REGEX.ENCRYPTED_VALUE.test('encrypted:abc123def')).toBe(true);
-    });
-
-    it('does not match plain text', () => {
-      expect(CONSTANTS.REGEX.ENCRYPTED_VALUE.test('plaintext')).toBe(false);
-    });
-
-    it('does not match partial prefix', () => {
-      expect(CONSTANTS.REGEX.ENCRYPTED_VALUE.test('encrypt:abc')).toBe(false);
-    });
-
-    it('does not match encrypted: with nothing after', () => {
-      expect(CONSTANTS.REGEX.ENCRYPTED_VALUE.test('encrypted:')).toBe(false);
+    it.each([
+      ['encrypted:abc123def', true],
+      ['encrypted:BFvT3KpM+RQCPRAnJHFOkdLaTwQdCM0=', true],
+      ['plaintext', false],
+      ['encrypt:abc', false],
+      ['encrypted:', false],
+    ])('ENCRYPTED_VALUE.test(%j) → %s', (input, expected) => {
+      expect(CONSTANTS.REGEX.ENCRYPTED_VALUE.test(input)).toBe(expected);
     });
   });
 
   describe('PUBLIC_KEY', () => {
-    it('matches DOTENV_PUBLIC_KEY', () => {
-      expect(CONSTANTS.REGEX.PUBLIC_KEY.test('DOTENV_PUBLIC_KEY')).toBe(true);
-    });
-
-    it('matches DOTENV_PUBLIC_KEY_PRODUCTION', () => {
-      expect(CONSTANTS.REGEX.PUBLIC_KEY.test('DOTENV_PUBLIC_KEY_PRODUCTION')).toBe(true);
-    });
-
-    it('matches DOTENV_PUBLIC_KEY_CI', () => {
-      expect(CONSTANTS.REGEX.PUBLIC_KEY.test('DOTENV_PUBLIC_KEY_CI')).toBe(true);
-    });
-
-    it('does not match MY_DOTENV_PUBLIC_KEY', () => {
-      expect(CONSTANTS.REGEX.PUBLIC_KEY.test('MY_DOTENV_PUBLIC_KEY')).toBe(false);
-    });
-
-    it('does not match DB_PASSWORD', () => {
-      expect(CONSTANTS.REGEX.PUBLIC_KEY.test('DB_PASSWORD')).toBe(false);
+    it.each([
+      ['DOTENV_PUBLIC_KEY', true],
+      ['DOTENV_PUBLIC_KEY_PRODUCTION', true],
+      ['DOTENV_PUBLIC_KEY_CI', true],
+      ['MY_DOTENV_PUBLIC_KEY', false],
+      ['DB_PASSWORD', false],
+    ])('PUBLIC_KEY.test(%j) → %s', (input, expected) => {
+      expect(CONSTANTS.REGEX.PUBLIC_KEY.test(input)).toBe(expected);
     });
   });
 });
 
 describe('CONSTANTS.FILE_PATTERNS', () => {
-  it('EXCLUDED_FILES contains .env.keys', () => {
-    const excluded: readonly string[] = CONSTANTS.FILE_PATTERNS.EXCLUDED_FILES;
-    expect(excluded).toContain('.env.keys');
+  it('EXCLUDED_FILES contains exactly the expected files', () => {
+    expect(CONSTANTS.FILE_PATTERNS.EXCLUDED_FILES).toEqual(['.env.keys', '.env.vault']);
   });
+});
 
-  it('EXCLUDED_FILES contains .env.vault', () => {
-    const excluded: readonly string[] = CONSTANTS.FILE_PATTERNS.EXCLUDED_FILES;
-    expect(excluded).toContain('.env.vault');
+describe('CONSTANTS.COMMANDS', () => {
+  it('all command IDs start with dotenvx.', () => {
+    for (const [, value] of Object.entries(CONSTANTS.COMMANDS)) {
+      expect(value).toMatch(/^dotenvx\./);
+    }
   });
 });

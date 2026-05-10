@@ -2,8 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Debouncer } from '../src/debouncer.js';
 
 describe('Debouncer', () => {
+  let debouncer: Debouncer;
+  let fn: ReturnType<typeof vi.fn>;
+  let debounced: (...args: unknown[]) => void;
+
   beforeEach(() => {
     vi.useFakeTimers();
+    debouncer = new Debouncer();
+    fn = vi.fn();
+    debounced = debouncer.debounce(fn, 100);
   });
 
   afterEach(() => {
@@ -11,10 +18,6 @@ describe('Debouncer', () => {
   });
 
   it('calls the function after the delay', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced();
     expect(fn).not.toHaveBeenCalled();
 
@@ -23,20 +26,12 @@ describe('Debouncer', () => {
   });
 
   it('does not call the function before the delay', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced();
     vi.advanceTimersByTime(50);
     expect(fn).not.toHaveBeenCalled();
   });
 
   it('resets the timer on rapid successive calls', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced();
     vi.advanceTimersByTime(50);
     debounced();
@@ -51,10 +46,6 @@ describe('Debouncer', () => {
   });
 
   it('passes arguments through to the debounced function', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced('hello', 42);
     vi.advanceTimersByTime(100);
 
@@ -62,10 +53,6 @@ describe('Debouncer', () => {
   });
 
   it('only fires with the last arguments on rapid calls', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced('first');
     debounced('second');
     debounced('third');
@@ -76,10 +63,6 @@ describe('Debouncer', () => {
   });
 
   it('cancel() prevents pending execution', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced();
     debouncer.cancel();
 
@@ -88,10 +71,6 @@ describe('Debouncer', () => {
   });
 
   it('dispose() cancels pending execution', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced();
     debouncer.dispose();
 
@@ -100,10 +79,6 @@ describe('Debouncer', () => {
   });
 
   it('allows new calls after a previous one fires', () => {
-    const debouncer = new Debouncer();
-    const fn = vi.fn();
-    const debounced = debouncer.debounce(fn, 100);
-
     debounced('first');
     vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(1);
@@ -115,7 +90,7 @@ describe('Debouncer', () => {
   });
 
   it('cancel is safe to call with no pending timeout', () => {
-    const debouncer = new Debouncer();
-    expect(() => debouncer.cancel()).not.toThrow();
+    const fresh = new Debouncer();
+    expect(() => fresh.cancel()).not.toThrow();
   });
 });
